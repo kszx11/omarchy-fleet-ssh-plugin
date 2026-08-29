@@ -65,7 +65,8 @@ host group** setting through Omarchy's plugin settings.
 Click the Fleet SSH bar icon to open or resume its group. Click it again to
 hide the visible terminal while keeping its SSH connections alive. A later
 click resumes the same session without reconnecting. To end every connection,
-right-click the Fleet SSH icon and type `y` at the confirmation prompt.
+right-click the Fleet SSH icon, then select **End Fleet** in the Omarchy
+confirmation popup.
 
 From inside a Fleet terminal, press the tmux prefix (Omarchy uses
 `Ctrl+Space`), then press `X`, and confirm with `y` to end the Fleet and
