@@ -28,6 +28,7 @@ Usage:
   fleet-ssh list
   fleet-ssh check <group>
   fleet-ssh start <group>
+  fleet-ssh toggle <group>
 
 Host groups are read from $XDG_CONFIG_HOME/fleet-ssh/groups.conf. Each entry
 must be an SSH alias from ~/.ssh/config. Fleet SSH never reads or stores keys,
@@ -126,6 +127,34 @@ attach_session() {
   fi
 }
 
+session_has_clients() {
+  local session="$1" clients
+  clients="$(tmux list-clients -t "$session" -F '#{client_tty}' 2>/dev/null || true)"
+  [[ -n "$clients" ]]
+}
+
+toggle_group() {
+  local group="$1" session
+  valid_group "$group" || die "invalid group name: $group"
+  require_command tmux
+  session="fleet-${group}"
+
+  if ! tmux has-session -t "$session" 2>/dev/null; then
+    start_group "$group"
+    return
+  fi
+
+  if session_has_clients "$session"; then
+    # The bar does not know which terminal client owns the session, so detach
+    # every visible client. The tmux session and all SSH connections continue.
+    tmux detach-client -s "$session"
+    printf 'Fleet %s is hidden; its SSH connections remain active.\n' "$group"
+  else
+    printf 'Resuming existing session %s.\n' "$session"
+    attach_session "$session"
+  fi
+}
+
 start_group() {
   local group="$1" host first session command session
   require_command tmux
@@ -153,7 +182,7 @@ start_group() {
   # Fleet SSH has one job: send a command to every server in the group. Keep
   # tmux input synchronization on from the moment the session is created.
   tmux set-window-option -t "$session:$group" synchronize-panes on
-  tmux set-option -t "$session" status-left "#[fg=red,bold] COMMANDS: ALL SERVERS #[default]"
+  tmux set-option -t "$session" status-left "#[fg=red,bold] FLEET ACTIVE · #{window_panes} SERVERS #[default]"
   tmux set-option -t "$session" status-right "#[fg=yellow] Do not type passwords or secrets #[default]"
 
   printf 'Session %s is ready. Commands go to all servers.\n' "$session"
@@ -165,6 +194,7 @@ case "${1:-}" in
   list) [[ $# -eq 1 ]] || die "list takes no arguments"; list_groups ;;
   check) [[ $# -eq 2 ]] || die "check requires a group"; check_group "$2" ;;
   start) [[ $# -eq 2 ]] || die "start requires a group"; start_group "$2" ;;
+  toggle) [[ $# -eq 2 ]] || die "toggle requires a group"; toggle_group "$2" ;;
   __connect) [[ $# -eq 2 ]] || die "internal connection error"; connect "$2" ;;
   -h|--help|help) usage ;;
   *) usage >&2; exit 2 ;;

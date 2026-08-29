@@ -30,6 +30,10 @@ if [[ "$1" == "has-session" ]]; then
   [[ "${FLEET_TEST_SESSION_EXISTS:-}" == "yes" ]] && exit 0
   exit 1
 fi
+if [[ "$1" == "list-clients" ]]; then
+  [[ "${FLEET_TEST_CLIENT_ATTACHED:-}" == "yes" ]] && printf '/dev/pts/1\n'
+  exit 0
+fi
 EOF
 
 chmod +x "$tmp/bin/ssh" "$tmp/bin/tmux"
@@ -65,6 +69,15 @@ calls="$(<"$log")"
 assert_contains "$calls" "tmux attach-session -t fleet-default"
 if [[ "$calls" == *"ssh "* ]]; then
   printf 'existing session unexpectedly ran SSH preflight\n' >&2
+  exit 1
+fi
+
+: > "$log"
+env FLEET_TEST_SESSION_EXISTS=yes FLEET_TEST_CLIENT_ATTACHED=yes "${test_env[@]}" "$launcher" toggle default >/dev/null
+calls="$(<"$log")"
+assert_contains "$calls" "tmux detach-client -s fleet-default"
+if [[ "$calls" == *"ssh "* ]]; then
+  printf 'toggle unexpectedly ran SSH preflight\n' >&2
   exit 1
 fi
 

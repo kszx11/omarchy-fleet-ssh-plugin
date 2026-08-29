@@ -15,7 +15,7 @@ Panel {
 
   function openFleet() {
     // xdg-terminal-exec respects the user's selected Omarchy terminal.
-    Quickshell.execDetached(["xdg-terminal-exec", "-e", launcherPath, "start", group])
+    Quickshell.execDetached(["xdg-terminal-exec", "-e", launcherPath, "toggle", group])
   }
 
   implicitWidth: button.implicitWidth
@@ -26,7 +26,7 @@ Panel {
     anchors.fill: parent
     bar: root.bar
     text: "󰒋"
-    tooltipText: "Fleet SSH · " + root.group + "\nCommands go to all servers"
+    tooltipText: "Fleet SSH · " + root.group + "\nOpen or hide the Fleet session"
     onPressed: function(buttonCode) {
       if (buttonCode === Qt.LeftButton) root.openFleet()
     }

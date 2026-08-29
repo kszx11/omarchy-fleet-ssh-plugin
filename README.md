@@ -62,13 +62,13 @@ your SSH aliases. Then check the group before starting it:
 The bar widget starts the same `start default` workflow. Change its **Default
 host group** setting through Omarchy's plugin settings.
 
-Closing the terminal detaches from the tmux session and keeps its SSH panes
-alive. Opening the same Fleet SSH group again reattaches to that existing
-session without reconnecting. To end every connection, explicitly kill the
-`fleet-<group>` tmux session.
+Click the Fleet SSH bar icon to open or resume its group. Click it again to
+hide the visible terminal while keeping its SSH connections alive. A later
+click resumes the same session without reconnecting. To end every connection,
+explicitly kill the `fleet-<group>` tmux session.
 
 Inside a Fleet SSH session, every command you type goes to every server in the
-selected group. The tmux status bar shows **COMMANDS: ALL SERVERS**. Never type
+selected group. The tmux status bar shows **FLEET ACTIVE · N SERVERS**. Never type
 passwords, MFA codes, or other secrets into a Fleet session.
 
 ## Development
