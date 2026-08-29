@@ -9,6 +9,13 @@ config_file="${FLEET_SSH_CONFIG:-$config_home/fleet-ssh/groups.conf}"
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 example_file="$script_dir/../share/groups.conf.example"
 
+# Omarchy commonly runs the OpenSSH agent through this systemd-user socket.
+# A graphical shell started before SSH_AUTH_SOCK was exported can otherwise
+# launch a terminal that cannot see an already-unlocked agent.
+if [[ -z "${SSH_AUTH_SOCK:-}" && -n "${XDG_RUNTIME_DIR:-}" && -S "${XDG_RUNTIME_DIR}/ssh-agent.socket" ]]; then
+  export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.socket"
+fi
+
 die() {
   printf '%s: %s\n' "$program_name" "$*" >&2
   exit 1
