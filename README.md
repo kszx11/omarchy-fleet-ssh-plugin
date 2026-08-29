@@ -65,7 +65,11 @@ host group** setting through Omarchy's plugin settings.
 Click the Fleet SSH bar icon to open or resume its group. Click it again to
 hide the visible terminal while keeping its SSH connections alive. A later
 click resumes the same session without reconnecting. To end every connection,
-explicitly kill the `fleet-<group>` tmux session.
+right-click the Fleet SSH icon and type `y` at the confirmation prompt.
+
+From inside a Fleet terminal, press the tmux prefix (Omarchy uses
+`Ctrl+Space`), then press `X`, and confirm with `y` to end the Fleet and
+disconnect every server.
 
 Inside a Fleet SSH session, every command you type goes to every server in the
 selected group. The tmux status bar shows **FLEET ACTIVE · N SERVERS**. Never type

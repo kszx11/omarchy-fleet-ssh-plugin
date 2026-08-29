@@ -81,6 +81,11 @@ if [[ "$calls" == *"ssh "* ]]; then
   exit 1
 fi
 
+: > "$log"
+env FLEET_TEST_SESSION_EXISTS=yes "${test_env[@]}" "$launcher" end default --yes >/dev/null
+calls="$(<"$log")"
+assert_contains "$calls" "tmux kill-session -t fleet-default"
+
 printf '[broken]\ninvalid host name\n' > "$config"
 if env "${test_env[@]}" "$launcher" check broken >/dev/null 2>&1; then
   printf 'invalid host alias was accepted\n' >&2

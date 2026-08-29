@@ -29,6 +29,7 @@ Usage:
   fleet-ssh check <group>
   fleet-ssh start <group>
   fleet-ssh toggle <group>
+  fleet-ssh end <group> [--yes]
 
 Host groups are read from $XDG_CONFIG_HOME/fleet-ssh/groups.conf. Each entry
 must be an SSH alias from ~/.ssh/config. Fleet SSH never reads or stores keys,
@@ -155,6 +156,35 @@ toggle_group() {
   fi
 }
 
+end_group() {
+  local group="$1" assume_yes="${2:-}" session reply
+  valid_group "$group" || die "invalid group name: $group"
+  [[ -z "$assume_yes" || "$assume_yes" == "--yes" ]] || die "end accepts only --yes"
+  require_command tmux
+  session="fleet-${group}"
+  tmux has-session -t "$session" 2>/dev/null || die "no Fleet session is running for group '$group'"
+
+  if [[ "$assume_yes" != "--yes" ]]; then
+    [[ -t 0 && -t 1 ]] || die "refusing to end a Fleet without an interactive confirmation"
+    printf 'End Fleet %s and disconnect every server? [y/N] ' "$group"
+    read -r reply
+    [[ "$reply" == "y" || "$reply" == "Y" ]] || {
+      printf 'Fleet %s is still running.\n' "$group"
+      return
+    }
+  fi
+
+  tmux kill-session -t "$session"
+  printf 'Fleet %s ended; all SSH connections were disconnected.\n' "$group"
+}
+
+configure_session_shortcuts() {
+  local session="$1"
+  # Prefix + X follows tmux's command pattern and asks before disconnecting
+  # every server. The session name is derived from a validated group name.
+  tmux bind-key -T prefix X confirm-before -p 'End Fleet and disconnect all servers? (y/n)' "kill-session -t $session"
+}
+
 start_group() {
   local group="$1" host first session command session
   require_command tmux
@@ -183,7 +213,8 @@ start_group() {
   # tmux input synchronization on from the moment the session is created.
   tmux set-window-option -t "$session:$group" synchronize-panes on
   tmux set-option -t "$session" status-left "#[fg=red,bold] FLEET ACTIVE · #{window_panes} SERVERS #[default]"
-  tmux set-option -t "$session" status-right "#[fg=yellow] Do not type passwords or secrets #[default]"
+  tmux set-option -t "$session" status-right "#[fg=yellow] Prefix + X: end Fleet #[default]"
+  configure_session_shortcuts "$session"
 
   printf 'Session %s is ready. Commands go to all servers.\n' "$session"
   attach_session "$session"
@@ -195,6 +226,10 @@ case "${1:-}" in
   check) [[ $# -eq 2 ]] || die "check requires a group"; check_group "$2" ;;
   start) [[ $# -eq 2 ]] || die "start requires a group"; start_group "$2" ;;
   toggle) [[ $# -eq 2 ]] || die "toggle requires a group"; toggle_group "$2" ;;
+  end)
+    (($# == 2 || $# == 3)) || die "end requires a group and optional --yes"
+    end_group "$2" "${3:-}"
+    ;;
   __connect) [[ $# -eq 2 ]] || die "internal connection error"; connect "$2" ;;
   -h|--help|help) usage ;;
   *) usage >&2; exit 2 ;;

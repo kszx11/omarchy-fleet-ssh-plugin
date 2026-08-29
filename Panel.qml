@@ -18,6 +18,11 @@ Panel {
     Quickshell.execDetached(["xdg-terminal-exec", "-e", launcherPath, "toggle", group])
   }
 
+  function endFleet() {
+    // This opens a confirmation terminal; ending a Fleet disconnects every host.
+    Quickshell.execDetached(["xdg-terminal-exec", "-e", launcherPath, "end", group])
+  }
+
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
@@ -26,9 +31,10 @@ Panel {
     anchors.fill: parent
     bar: root.bar
     text: "󰒋"
-    tooltipText: "Fleet SSH · " + root.group + "\nOpen or hide the Fleet session"
+    tooltipText: "Fleet SSH · " + root.group + "\nLeft-click: open or hide · Right-click: end Fleet"
     onPressed: function(buttonCode) {
       if (buttonCode === Qt.LeftButton) root.openFleet()
+      else if (buttonCode === Qt.RightButton) root.endFleet()
     }
   }
 }
