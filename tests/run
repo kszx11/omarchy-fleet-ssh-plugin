@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+launcher="$root/bin/fleet-ssh"
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp"' EXIT
+
+assert_contains() {
+  local value="$1" expected="$2"
+  [[ "$value" == *"$expected"* ]] || {
+    printf 'expected %q to contain %q\n' "$value" "$expected" >&2
+    exit 1
+  }
+}
+
+mkdir -p "$tmp/bin"
+config="$tmp/groups.conf"
+log="$tmp/calls.log"
+
+cat > "$tmp/bin/ssh" <<'EOF'
+#!/usr/bin/env bash
+printf 'ssh %s\n' "$*" >> "$FLEET_TEST_LOG"
+EOF
+
+cat > "$tmp/bin/tmux" <<'EOF'
+#!/usr/bin/env bash
+printf 'tmux %s\n' "$*" >> "$FLEET_TEST_LOG"
+if [[ "$1" == "has-session" ]]; then
+  [[ "${FLEET_TEST_SESSION_EXISTS:-}" == "yes" ]] && exit 0
+  exit 1
+fi
+EOF
+
+chmod +x "$tmp/bin/ssh" "$tmp/bin/tmux"
+
+cat > "$config" <<'EOF'
+[default]
+web-01
+web-02
+
+[staging]
+stage-01
+EOF
+
+test_env=(PATH="$tmp/bin:$PATH" FLEET_TEST_LOG="$log" FLEET_SSH_CONFIG="$config")
+
+listed="$(env "${test_env[@]}" "$launcher" list)"
+assert_contains "$listed" "default"
+assert_contains "$listed" "staging"
+
+checked="$(env "${test_env[@]}" "$launcher" check default)"
+assert_contains "$checked" "web-01"
+assert_contains "$checked" "web-02"
+
+env "${test_env[@]}" "$launcher" start default >/dev/null
+calls="$(<"$log")"
+assert_contains "$calls" "ssh -o BatchMode=yes -o ConnectTimeout=8 -o ForwardAgent=no web-01 true"
+assert_contains "$calls" "tmux set-window-option -t fleet-default:default synchronize-panes off"
+assert_contains "$calls" "tmux split-window -d -t fleet-default"
+
+: > "$log"
+env FLEET_TEST_SESSION_EXISTS=yes "${test_env[@]}" "$launcher" start default >/dev/null
+calls="$(<"$log")"
+assert_contains "$calls" "tmux attach-session -t fleet-default"
+if [[ "$calls" == *"ssh "* ]]; then
+  printf 'existing session unexpectedly ran SSH preflight\n' >&2
+  exit 1
+fi
+
+printf '[broken]\ninvalid host name\n' > "$config"
+if env "${test_env[@]}" "$launcher" check broken >/dev/null 2>&1; then
+  printf 'invalid host alias was accepted\n' >&2
+  exit 1
+fi
+
+printf 'fleet-ssh tests passed\n'

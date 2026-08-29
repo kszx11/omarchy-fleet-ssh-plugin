@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.kspringall.fleet-ssh",
+  "name": "Fleet SSH",
+  "version": "0.1.0",
+  "author": "Kimball Springall",
+  "license": "MIT",
+  "description": "Open a guarded tmux session that broadcasts input to a named group of SSH hosts.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "Panel.qml" },
+  "barWidget": {
+    "displayName": "Fleet SSH",
+    "description": "Launch a guarded multi-host SSH tmux session.",
+    "category": "Productivity",
+    "aliases": ["ssh", "fleet", "servers"],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": { "defaultGroup": "default" },
+    "schema": [
+      {
+        "key": "defaultGroup",
+        "type": "string",
+        "label": "Default host group",
+        "defaultValue": "default"
+      }
+    ]
+  }
+}

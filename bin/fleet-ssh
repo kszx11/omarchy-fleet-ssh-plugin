@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Fleet SSH launches one OpenSSH client per pane in a dedicated tmux session.
+# Authentication and host verification remain entirely OpenSSH's responsibility.
+set -euo pipefail
+
+program_name="fleet-ssh"
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+config_file="${FLEET_SSH_CONFIG:-$config_home/fleet-ssh/groups.conf}"
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+example_file="$script_dir/../share/groups.conf.example"
+
+die() {
+  printf '%s: %s\n' "$program_name" "$*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'EOF'
+Usage:
+  fleet-ssh init
+  fleet-ssh list
+  fleet-ssh check <group>
+  fleet-ssh start <group>
+
+Host groups are read from $XDG_CONFIG_HOME/fleet-ssh/groups.conf. Each entry
+must be an SSH alias from ~/.ssh/config. Fleet SSH never reads or stores keys,
+passwords, or passphrases.
+EOF
+}
+
+require_command() {
+  command -v "$1" >/dev/null 2>&1 || die "required command not found: $1"
+}
+
+valid_group() {
+  [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]
+}
+
+valid_host_alias() {
+  [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9_.@:-]*$ ]]
+}
+
+GROUP_HOSTS=()
+
+load_group() {
+  local wanted="$1"
+  local line group="" host
+
+  valid_group "$wanted" || die "invalid group name: $wanted"
+  [[ -f "$config_file" ]] || die "configuration not found: $config_file (run '$program_name init')"
+  GROUP_HOSTS=()
+
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    [[ -z "$line" || "$line" == \#* || "$line" == \;* ]] && continue
+    if [[ "$line" =~ ^\[([A-Za-z0-9][A-Za-z0-9_.-]*)\]$ ]]; then
+      group="${BASH_REMATCH[1]}"
+      continue
+    fi
+    [[ "$group" == "$wanted" ]] || continue
+    host="$line"
+    valid_host_alias "$host" || die "invalid SSH alias in group '$wanted': $line"
+    GROUP_HOSTS+=("$host")
+  done < "$config_file"
+
+  ((${#GROUP_HOSTS[@]} > 0)) || die "group '$wanted' is missing or empty in $config_file"
+}
+
+list_groups() {
+  [[ -f "$config_file" ]] || die "configuration not found: $config_file (run '$program_name init')"
+  sed -nE 's/^\[([A-Za-z0-9][A-Za-z0-9_.-]*)\]$/\1/p' "$config_file"
+}
+
+init_config() {
+  [[ -f "$example_file" ]] || die "packaged example configuration is missing"
+  [[ ! -e "$config_file" ]] || die "refusing to overwrite existing configuration: $config_file"
+  umask 077
+  mkdir -p -- "$(dirname -- "$config_file")"
+  cp -- "$example_file" "$config_file"
+  chmod 600 -- "$config_file"
+  printf 'Created %s\n' "$config_file"
+  printf 'Edit it to add SSH aliases, then run: %s check default\n' "$program_name"
+}
+
+check_group() {
+  local group="$1" host failures=0
+  load_group "$group"
+  for host in "${GROUP_HOSTS[@]}"; do
+    printf '%-24s ' "$host"
+    if ssh -o BatchMode=yes -o ConnectTimeout=8 -o ForwardAgent=no "$host" true; then
+      printf 'ready\n'
+    else
+      printf 'unavailable\n'
+      failures=1
+    fi
+  done
+  return "$failures"
+}
+
+quoted_connect_command() {
+  local host="$1"
+  printf '%q ' "$script_dir/fleet-ssh" __connect "$host"
+}
+
+connect() {
+  local host="$1"
+  valid_host_alias "$host" || die "invalid SSH alias"
+  # exec ensures an error exits this pane rather than yielding a local shell
+  # that might receive subsequent broadcast input.
+  exec ssh -o ForwardAgent=no "$host"
+}
+
+attach_session() {
+  local session="$1"
+  if [[ -n "${TMUX:-}" ]]; then
+    tmux switch-client -t "$session"
+  else
+    exec tmux attach-session -t "$session"
+  fi
+}
+
+start_group() {
+  local group="$1" host first session command session
+  require_command tmux
+
+  session="fleet-${group}"
+  if tmux has-session -t "$session" 2>/dev/null; then
+    printf 'Resuming existing session %s.\n' "$session"
+    attach_session "$session"
+    return
+  fi
+
+  load_group "$group"
+  require_command ssh
+
+  printf 'Checking %d host(s) in %s…\n' "${#GROUP_HOSTS[@]}" "$group"
+  check_group "$group" || die "preflight failed; no tmux session was created"
+
+  first="${GROUP_HOSTS[0]}"
+  command="$(quoted_connect_command "$first")"
+  tmux new-session -d -s "$session" -n "$group" "$command"
+  for host in "${GROUP_HOSTS[@]:1}"; do
+    tmux split-window -d -t "$session" "$(quoted_connect_command "$host")"
+    tmux select-layout -t "$session" tiled >/dev/null
+  done
+  tmux set-window-option -t "$session:$group" synchronize-panes off
+  tmux set-option -t "$session" status-left "#{?window_synchronized,#[fg=red,bold] BROADCAST ON ,#[fg=green,bold] BROADCAST OFF }#[default]"
+  tmux set-option -t "$session" status-right "#[fg=yellow] Toggle carefully: :set synchronize-panes on #[default]"
+
+  printf 'Session %s is ready. Broadcast input is OFF.\n' "$session"
+  attach_session "$session"
+}
+
+case "${1:-}" in
+  init) [[ $# -eq 1 ]] || die "init takes no arguments"; init_config ;;
+  list) [[ $# -eq 1 ]] || die "list takes no arguments"; list_groups ;;
+  check) [[ $# -eq 2 ]] || die "check requires a group"; check_group "$2" ;;
+  start) [[ $# -eq 2 ]] || die "start requires a group"; start_group "$2" ;;
+  __connect) [[ $# -eq 2 ]] || die "internal connection error"; connect "$2" ;;
+  -h|--help|help) usage ;;
+  *) usage >&2; exit 2 ;;
+esac

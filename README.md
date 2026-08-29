@@ -1,0 +1,97 @@
+# Fleet SSH for Omarchy
+
+Fleet SSH opens one SSH connection per host in a dedicated tmux session. It is
+for sending the same **reviewed** input to several servers while keeping each
+server's output visible.
+
+## Safety model
+
+- Fleet SSH does not create, read, copy, upload, or store SSH private keys,
+  passwords, passphrases, agent sockets, or host keys.
+- Host aliases are resolved by your existing OpenSSH configuration. The launcher
+  forces `ForwardAgent no` and never weakens host-key verification.
+- It preflights every target with non-interactive OpenSSH authentication before
+  creating a session. If one target is unavailable, it creates no session.
+- Broadcast input starts **off**. A failed SSH connection exits its pane instead
+  of dropping into a local shell.
+
+Fleet SSH cannot make divergent interactive programs safe. Do not broadcast
+passwords, MFA codes, editor input, or commands whose effects you have not
+reviewed for every target.
+
+## Requirements
+
+- Omarchy 4.0 or later with Quickshell plugin support
+- `ssh`, `tmux`, and `xdg-terminal-exec`
+- SSH aliases configured in `~/.ssh/config`
+- Key or agent authentication that succeeds without a password prompt during
+  the connection preflight
+
+Example OpenSSH alias:
+
+```sshconfig
+Host web-01
+  HostName 203.0.113.10
+  User deploy
+  IdentityFile ~/.ssh/id_ed25519_ops
+  IdentitiesOnly yes
+  ForwardAgent no
+```
+
+## Install
+
+```bash
+omarchy plugin add https://github.com/YOUR-ACCOUNT/omarchy-fleet-ssh.git --enable
+```
+
+Create a private group configuration. This command refuses to overwrite an
+existing file:
+
+```bash
+~/.config/omarchy/plugins/io.github.kspringall.fleet-ssh/bin/fleet-ssh init
+```
+
+Edit `~/.config/fleet-ssh/groups.conf`, replacing the commented examples with
+your SSH aliases. Then check the group before starting it:
+
+```bash
+~/.config/omarchy/plugins/io.github.kspringall.fleet-ssh/bin/fleet-ssh check default
+~/.config/omarchy/plugins/io.github.kspringall.fleet-ssh/bin/fleet-ssh start default
+```
+
+The bar widget starts the same `start default` workflow. Change its **Default
+host group** setting through Omarchy's plugin settings.
+
+Closing the terminal detaches from the tmux session and keeps its SSH panes
+alive. Opening the same Fleet SSH group again reattaches to that existing
+session without reconnecting. To end every connection, explicitly kill the
+`fleet-<group>` tmux session.
+
+Inside tmux, broadcast remains disabled until you deliberately run:
+
+```tmux
+:set synchronize-panes on
+```
+
+Turn it off again with `:set synchronize-panes off` before entering any secret.
+The tmux status bar changes from green **BROADCAST OFF** to red **BROADCAST ON**.
+
+## Development
+
+```bash
+./tests/run
+omarchy plugin validate .
+```
+
+## Removal
+
+```bash
+omarchy plugin remove io.github.kspringall.fleet-ssh
+```
+
+Removal does not touch `~/.ssh`, your keys, tmux sessions, or
+`~/.config/fleet-ssh/groups.conf`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

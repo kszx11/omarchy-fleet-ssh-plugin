@@ -1,0 +1,9 @@
+# Fleet SSH host groups. Put only SSH aliases here, never credentials.
+# Define each alias (host, user, key, proxy jump, etc.) in ~/.ssh/config.
+
+[default]
+# web-01
+# web-02
+
+# [staging]
+# staging-01
