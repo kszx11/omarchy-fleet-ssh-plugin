@@ -40,6 +40,42 @@ Host web-01
   ForwardAgent no
 ```
 
+## SSH key setup
+
+Fleet SSH requires every host in a group to accept key or agent authentication
+without an interactive password prompt. Your private key always stays on your
+local computer; only its public-key counterpart is installed on each server.
+
+Create a dedicated key if you do not already have one:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_fleet -C "fleet-ssh"
+```
+
+Install the public key on each server, once per server. Substitute your remote
+account and host address:
+
+```bash
+ssh-copy-id -i ~/.ssh/id_ed25519_fleet.pub user@server.example.com
+```
+
+Load the key into your running SSH agent for the current login session:
+
+```bash
+ssh-add ~/.ssh/id_ed25519_fleet
+```
+
+Then configure each host as an alias in `~/.ssh/config` and test it before
+adding it to a Fleet group:
+
+```bash
+ssh web-01
+```
+
+If `ssh-add` reports that it cannot connect to an authentication agent, start
+one first with `eval "$(ssh-agent -s)"`, then run `ssh-add` again. Do not put a
+password, passphrase, private key, or MFA code in a Fleet SSH session.
+
 ## Install
 
 ```bash
