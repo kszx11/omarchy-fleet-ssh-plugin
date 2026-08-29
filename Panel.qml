@@ -6,7 +6,7 @@ import qs.Ui
 
 Panel {
   id: root
-  moduleName: "io.github.kspringall.fleet-ssh"
+  moduleName: "io.github.kszx11.fleet-ssh"
 
   readonly property string defaultGroup: String(settings.defaultGroup || "default")
   property string selectedGroup: defaultGroup

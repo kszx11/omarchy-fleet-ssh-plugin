@@ -41,22 +41,22 @@ Host web-01
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/YOUR-ACCOUNT/omarchy-fleet-ssh.git --enable
+omarchy plugin add https://github.com/kszx11/omarchy-fleet-ssh-plugin.git --enable
 ```
 
 Create a private group configuration. This command refuses to overwrite an
 existing file:
 
 ```bash
-~/.config/omarchy/plugins/io.github.kspringall.fleet-ssh/bin/fleet-ssh init
+~/.config/omarchy/plugins/io.github.kszx11.fleet-ssh/bin/fleet-ssh init
 ```
 
 Edit `~/.config/fleet-ssh/groups.conf`, replacing the commented examples with
 your SSH aliases. Then check the group before starting it:
 
 ```bash
-~/.config/omarchy/plugins/io.github.kspringall.fleet-ssh/bin/fleet-ssh check default
-~/.config/omarchy/plugins/io.github.kspringall.fleet-ssh/bin/fleet-ssh start default
+~/.config/omarchy/plugins/io.github.kszx11.fleet-ssh/bin/fleet-ssh check default
+~/.config/omarchy/plugins/io.github.kszx11.fleet-ssh/bin/fleet-ssh start default
 ```
 
 Left-click the Fleet SSH bar icon to hide the currently open Fleet. When that
@@ -88,7 +88,7 @@ omarchy plugin validate .
 ## Removal
 
 ```bash
-omarchy plugin remove io.github.kspringall.fleet-ssh
+omarchy plugin remove io.github.kszx11.fleet-ssh
 ```
 
 Removal does not touch `~/.ssh`, your keys, tmux sessions, or
