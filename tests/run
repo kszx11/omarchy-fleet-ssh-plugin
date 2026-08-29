@@ -86,6 +86,12 @@ env FLEET_TEST_SESSION_EXISTS=yes "${test_env[@]}" "$launcher" end default --yes
 calls="$(<"$log")"
 assert_contains "$calls" "tmux kill-session -t fleet-default"
 
+visible="$(env FLEET_TEST_SESSION_EXISTS=yes FLEET_TEST_CLIENT_ATTACHED=yes "${test_env[@]}" "$launcher" status default)"
+[[ "$visible" == "visible" ]] || { printf 'expected visible status\n' >&2; exit 1; }
+
+absent="$(env "${test_env[@]}" "$launcher" status default)"
+[[ "$absent" == "absent" ]] || { printf 'expected absent status\n' >&2; exit 1; }
+
 printf '[broken]\ninvalid host name\n' > "$config"
 if env "${test_env[@]}" "$launcher" check broken >/dev/null 2>&1; then
   printf 'invalid host alias was accepted\n' >&2

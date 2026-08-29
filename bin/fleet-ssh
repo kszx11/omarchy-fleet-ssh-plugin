@@ -27,6 +27,7 @@ Usage:
   fleet-ssh init
   fleet-ssh list
   fleet-ssh check <group>
+  fleet-ssh status <group>
   fleet-ssh start <group>
   fleet-ssh toggle <group>
   fleet-ssh end <group> [--yes]
@@ -134,6 +135,20 @@ session_has_clients() {
   [[ -n "$clients" ]]
 }
 
+session_status() {
+  local group="$1" session
+  valid_group "$group" || die "invalid group name: $group"
+  require_command tmux
+  session="fleet-${group}"
+  if ! tmux has-session -t "$session" 2>/dev/null; then
+    printf 'absent\n'
+  elif session_has_clients "$session"; then
+    printf 'visible\n'
+  else
+    printf 'hidden\n'
+  fi
+}
+
 toggle_group() {
   local group="$1" session
   valid_group "$group" || die "invalid group name: $group"
@@ -224,6 +239,7 @@ case "${1:-}" in
   init) [[ $# -eq 1 ]] || die "init takes no arguments"; init_config ;;
   list) [[ $# -eq 1 ]] || die "list takes no arguments"; list_groups ;;
   check) [[ $# -eq 2 ]] || die "check requires a group"; check_group "$2" ;;
+  status) [[ $# -eq 2 ]] || die "status requires a group"; session_status "$2" ;;
   start) [[ $# -eq 2 ]] || die "start requires a group"; start_group "$2" ;;
   toggle) [[ $# -eq 2 ]] || die "toggle requires a group"; toggle_group "$2" ;;
   end)

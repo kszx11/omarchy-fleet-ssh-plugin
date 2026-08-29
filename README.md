@@ -59,8 +59,9 @@ your SSH aliases. Then check the group before starting it:
 ~/.config/omarchy/plugins/io.github.kspringall.fleet-ssh/bin/fleet-ssh start default
 ```
 
-Left-click the Fleet SSH bar icon to choose a Fleet group. The picker lists
-every group in `groups.conf`; selecting one opens or resumes that Fleet.
+Left-click the Fleet SSH bar icon to hide the currently open Fleet. When that
+Fleet is not open, left-click shows a picker listing every group in
+`groups.conf`; selecting one opens or resumes that Fleet.
 Right-click ends the Fleet most recently selected in the picker.
 
 Click the Fleet SSH bar icon to open or resume its group. Click it again to

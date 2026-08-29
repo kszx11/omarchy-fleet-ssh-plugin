@@ -34,6 +34,12 @@ Panel {
     open()
   }
 
+  function primaryAction() {
+    if (statusProcess.running) return
+    statusProcess.command = [launcherPath, "status", selectedGroup]
+    statusProcess.running = true
+  }
+
   function openGroup(group) {
     selectedGroup = group
     Quickshell.execDetached(["xdg-terminal-exec", "-e", launcherPath, "toggle", group])
@@ -72,6 +78,19 @@ Panel {
     }
   }
 
+  Process {
+    id: statusProcess
+    stdout: StdioCollector { id: statusStdout; waitForEnd: true }
+    onExited: function(exitCode) {
+      var status = exitCode === 0 ? String(statusStdout.text || "").trim() : ""
+      if (status === "visible") {
+        Quickshell.execDetached([root.launcherPath, "toggle", root.selectedGroup])
+      } else {
+        root.showGroupPicker()
+      }
+    }
+  }
+
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
@@ -80,9 +99,9 @@ Panel {
     anchors.fill: parent
     bar: root.bar
     text: "󰒋"
-    tooltipText: "Fleet SSH · " + root.selectedGroup + "\nLeft-click: choose Fleet · Right-click: end Fleet"
+    tooltipText: "Fleet SSH · " + root.selectedGroup + "\nLeft-click: hide open Fleet or choose Fleet · Right-click: end Fleet"
     onPressed: function(buttonCode) {
-      if (buttonCode === Qt.LeftButton) root.showGroupPicker()
+      if (buttonCode === Qt.LeftButton) root.primaryAction()
       else if (buttonCode === Qt.RightButton) root.confirmEndFleet()
     }
   }
