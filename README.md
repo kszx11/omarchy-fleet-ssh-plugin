@@ -12,8 +12,8 @@ server's output visible.
   forces `ForwardAgent no` and never weakens host-key verification.
 - It preflights every target with non-interactive OpenSSH authentication before
   creating a session. If one target is unavailable, it creates no session.
-- Broadcast input starts **off**. A failed SSH connection exits its pane instead
-  of dropping into a local shell.
+- Commands typed into a Fleet session go to every server in its group. A failed
+  SSH connection exits its pane instead of dropping into a local shell.
 
 Fleet SSH cannot make divergent interactive programs safe. Do not broadcast
 passwords, MFA codes, editor input, or commands whose effects you have not
@@ -67,14 +67,9 @@ alive. Opening the same Fleet SSH group again reattaches to that existing
 session without reconnecting. To end every connection, explicitly kill the
 `fleet-<group>` tmux session.
 
-Inside tmux, broadcast remains disabled until you deliberately run:
-
-```tmux
-:set synchronize-panes on
-```
-
-Turn it off again with `:set synchronize-panes off` before entering any secret.
-The tmux status bar changes from green **BROADCAST OFF** to red **BROADCAST ON**.
+Inside a Fleet SSH session, every command you type goes to every server in the
+selected group. The tmux status bar shows **COMMANDS: ALL SERVERS**. Never type
+passwords, MFA codes, or other secrets into a Fleet session.
 
 ## Development
 

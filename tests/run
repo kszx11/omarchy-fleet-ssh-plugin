@@ -56,7 +56,7 @@ assert_contains "$checked" "web-02"
 env "${test_env[@]}" "$launcher" start default >/dev/null
 calls="$(<"$log")"
 assert_contains "$calls" "ssh -o BatchMode=yes -o ConnectTimeout=8 -o ForwardAgent=no web-01 true"
-assert_contains "$calls" "tmux set-window-option -t fleet-default:default synchronize-panes off"
+assert_contains "$calls" "tmux set-window-option -t fleet-default:default synchronize-panes on"
 assert_contains "$calls" "tmux split-window -d -t fleet-default"
 
 : > "$log"

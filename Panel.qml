@@ -26,7 +26,7 @@ Panel {
     anchors.fill: parent
     bar: root.bar
     text: "󰒋"
-    tooltipText: "Fleet SSH · " + root.group + "\nStarts with broadcast OFF"
+    tooltipText: "Fleet SSH · " + root.group + "\nCommands go to all servers"
     onPressed: function(buttonCode) {
       if (buttonCode === Qt.LeftButton) root.openFleet()
     }

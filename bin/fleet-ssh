@@ -150,11 +150,13 @@ start_group() {
     tmux split-window -d -t "$session" "$(quoted_connect_command "$host")"
     tmux select-layout -t "$session" tiled >/dev/null
   done
-  tmux set-window-option -t "$session:$group" synchronize-panes off
-  tmux set-option -t "$session" status-left "#{?window_synchronized,#[fg=red,bold] BROADCAST ON ,#[fg=green,bold] BROADCAST OFF }#[default]"
-  tmux set-option -t "$session" status-right "#[fg=yellow] Toggle carefully: :set synchronize-panes on #[default]"
+  # Fleet SSH has one job: send a command to every server in the group. Keep
+  # tmux input synchronization on from the moment the session is created.
+  tmux set-window-option -t "$session:$group" synchronize-panes on
+  tmux set-option -t "$session" status-left "#[fg=red,bold] COMMANDS: ALL SERVERS #[default]"
+  tmux set-option -t "$session" status-right "#[fg=yellow] Do not type passwords or secrets #[default]"
 
-  printf 'Session %s is ready. Broadcast input is OFF.\n' "$session"
+  printf 'Session %s is ready. Commands go to all servers.\n' "$session"
   attach_session "$session"
 }
 
