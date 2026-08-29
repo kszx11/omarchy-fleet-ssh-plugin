@@ -4,6 +4,8 @@ Fleet SSH opens one SSH connection per host in a dedicated tmux session. It is
 for sending the same **reviewed** input to several servers while keeping each
 server's output visible.
 
+![Fleet SSH broadcasting `df -h /` to two servers](preview.png)
+
 ## Safety model
 
 - Fleet SSH does not create, read, copy, upload, or store SSH private keys,
